@@ -323,6 +323,10 @@ body.a11y-no-motion, body.a11y-no-motion *{
   border-radius:var(--radius);padding:20px;margin-top:16px;
 }
 .admin-field{margin-bottom:14px;}
+.rpt-table{width:100%;border-collapse:collapse;font-size:14px;background:#fff;}
+.rpt-table th,.rpt-table td{border:1px solid var(--stone-line);padding:8px 10px;text-align:right;vertical-align:top;}
+.rpt-table th{background:var(--ink-2);font-weight:700;white-space:nowrap;}
+.rpt-table tr:nth-child(even) td{background:rgba(0,0,0,0.02);}
 .req{color:#B3261E;font-weight:700;}
 .admin-advanced{margin:6px 0 16px;border:1px dashed var(--stone-line);border-radius:var(--radius);padding:8px 12px;}
 .admin-advanced>summary{cursor:pointer;font-size:13px;color:var(--muted);padding:4px 0;}
@@ -953,6 +957,7 @@ if('serviceWorker' in navigator){
         </select>
         <button class="btn-ghost" onclick="adminNewRecord()">+ הוספת קבר</button>
         <button class="btn-ghost" onclick="adminExportCSV()">⬇ גיבוי / ייצוא לקובץ (CSV)</button>
+        <button class="btn-ghost" onclick="openAdminReport()">📋 דוח נפטרים לפי תאריכים</button>
         <button class="btn-ghost" onclick="openAdminLocate()">🛰 איתור קבר בתצלום אוויר</button>
         <button class="btn-ghost" onclick="openPhotoCalib()">📍 כיול מיקומים על תמונה</button>
       </div>
@@ -1071,6 +1076,73 @@ if('serviceWorker' in navigator){
   </div>
 
   <!-- ===================== כיול מיקומים על תמונה ===================== -->
+  <!-- ===================== ADMIN: דוח נפטרים ===================== -->
+  <div class="view" id="view-admin-report">
+    <button class="back-link" onclick="goAdmin()">→ חזרה לניהול</button>
+    <div class="section-title">דוח נפטרים לפי תאריכים</div>
+    <div class="section-sub">בחרו טווח, ותוצג רשימה של כל הנפטרים שתאריך הפטירה שלהם בטווח: שם, שם האב, תאריך פטירה ומיקום הקבר. אפשר לייצא את הרשימה לקובץ (CSV שנפתח באקסל) או להדפיס אותה.</div>
+
+    <div class="admin-card" style="margin-bottom:14px;">
+      <div class="admin-field" style="max-width:340px;">
+        <label for="rpt-mode">סוג הטווח</label>
+        <select id="rpt-mode" onchange="rptModeChange()">
+          <option value="heb">לפי שנה עברית</option>
+          <option value="greg">לפי שנה לועזית</option>
+          <option value="adar">מז׳ אדר האחרון ועד היום</option>
+          <option value="custom">טווח תאריכים לבחירה</option>
+        </select>
+      </div>
+
+      <div class="admin-field" id="rpt-heb-wrap" style="max-width:340px;">
+        <label for="rpt-heb-year">שנה עברית</label>
+        <select id="rpt-heb-year" onchange="rptRun()"></select>
+      </div>
+      <div class="admin-field" id="rpt-greg-wrap" style="max-width:340px;display:none;">
+        <label for="rpt-greg-year">שנה לועזית</label>
+        <select id="rpt-greg-year" onchange="rptRun()"></select>
+      </div>
+      <div class="section-sub" id="rpt-adar-wrap" style="display:none;margin:0;"></div>
+
+      <div id="rpt-custom-wrap" style="display:none;">
+        <div class="admin-field" style="max-width:340px;">
+          <label for="rpt-custom-type">סוג התאריכים</label>
+          <select id="rpt-custom-type" onchange="rptCustomType()">
+            <option value="greg">לועזי</option>
+            <option value="heb">עברי</option>
+          </select>
+        </div>
+        <div id="rpt-custom-greg" style="display:flex;gap:14px;flex-wrap:wrap;">
+          <div class="admin-field"><label for="rpt-from">מתאריך</label><input type="date" id="rpt-from" onchange="rptRun()"></div>
+          <div class="admin-field"><label for="rpt-to">עד תאריך</label><input type="date" id="rpt-to" onchange="rptRun()"></div>
+        </div>
+        <div id="rpt-custom-heb" style="display:none;">
+          <div class="admin-field"><label>מתאריך</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="rpt-hf-d" onchange="rptRun()" aria-label="יום התחלה"></select>
+              <select id="rpt-hf-m" onchange="rptRun()" aria-label="חודש התחלה"></select>
+              <select id="rpt-hf-y" onchange="rptYearChanged('hf')" aria-label="שנת התחלה"></select>
+            </div></div>
+          <div class="admin-field"><label>עד תאריך</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="rpt-ht-d" onchange="rptRun()" aria-label="יום סיום"></select>
+              <select id="rpt-ht-m" onchange="rptRun()" aria-label="חודש סיום"></select>
+              <select id="rpt-ht-y" onchange="rptYearChanged('ht')" aria-label="שנת סיום"></select>
+            </div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="rpt-summary" class="section-sub" style="font-weight:600;margin:6px 0;"></div>
+    <div id="rpt-warning" class="section-sub" style="margin:0 0 8px;"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+      <button type="button" class="btn-ghost" id="rpt-export-btn" onclick="rptExportCSV()">⬇ ייצוא לקובץ (CSV)</button>
+      <button type="button" class="btn-ghost" id="rpt-print-btn" onclick="rptPrint()">🖨 הדפסה</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="rpt-table" id="rpt-table"></table>
+    </div>
+  </div>
+
   <!-- ===================== ADMIN: איתור קבר בתצלום אוויר ===================== -->
   <div class="view" id="view-admin-locate">
     <button class="back-link" onclick="goAdmin()">→ חזרה לניהול</button>
@@ -2730,6 +2802,174 @@ function adminExportCSV(){
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+/* ============ דוח נפטרים לפי תאריכים ============ */
+let rptRows = [];      // [{g, f}] השורות המוצגות כרגע
+let rptRangeLabel = ''; // תיאור הטווח הנוכחי (לכותרת ולשם הקובץ)
+
+function rptMonthName(m, y){ return (m === 12 && hLeap(y)) ? 'אדר א׳' : HN[m]; }
+function rptFmtHeb(f){ const h = g2h(f); return HD[h.day] + ' ' + rptMonthName(h.month, h.year) + ' ' + hYS(h.year); }
+function rptFmtGreg(f){ const g = h2g(f); return String(g.d).padStart(2,'0') + '.' + String(g.m).padStart(2,'0') + '.' + g.y; }
+function rptDeathF(g){
+  const p = String(g.death || '').slice(0,10).split('-');
+  if(p.length < 3 || isNaN(+p[0]) || isNaN(+p[1]) || isNaN(+p[2])) return null;
+  return fG(+p[0], +p[1], +p[2]);
+}
+// ז' באדר (באדר ב' בשנה מעוברת) של השנה העברית y, כמספר יום פנימי
+function rptSevenAdar(y){ return fH(y, hLeap(y) ? 13 : 12, 7); }
+
+function openAdminReport(){
+  const dated = graves.filter(g => g.status === 'occupied' && rptDeathF(g) != null).map(rptDeathF);
+  const todayY = g2h(todayF()).year;
+  const minHY = dated.length ? Math.min(...dated.map(f => g2h(f).year)) : todayY - 5;
+  const hs = document.getElementById('rpt-heb-year'); hs.innerHTML = '';
+  for(let y = todayY; y >= Math.min(minHY, todayY); y--) hs.innerHTML += `<option value="${y}">${hYS(y)} (${y})</option>`;
+  const todayG = h2g(todayF()).y;
+  const minGY = dated.length ? Math.min(...dated.map(f => h2g(f).y)) : todayG - 5;
+  const gs = document.getElementById('rpt-greg-year'); gs.innerHTML = '';
+  for(let y = todayG; y >= Math.min(minGY, todayG); y--) gs.innerHTML += `<option value="${y}">${y}</option>`;
+
+  // בחירת תאריכים עבריים: ימים, שנים (מהשנה הוותיקה ועד השנה הבאה), וחודשים לפי השנה
+  const dayOpts = Array.from({length:30}, (_,i) => `<option value="${i+1}">${HD[i+1]}</option>`).join('');
+  const yearOpts = (() => { let o = ''; for(let y = todayY + 1; y >= Math.min(minHY, todayY) - 1; y--) o += `<option value="${y}">${hYS(y)}</option>`; return o; })();
+  ['hf','ht'].forEach(p => {
+    document.getElementById('rpt-' + p + '-d').innerHTML = dayOpts;
+    document.getElementById('rpt-' + p + '-y').innerHTML = yearOpts;
+  });
+  // ברירות מחדל לטווח מותאם: מראש השנה העברית הנוכחית ועד היום
+  const t = todayF(), th = g2h(t);
+  document.getElementById('rpt-hf-y').value = th.year; rptFillMonths('hf'); document.getElementById('rpt-hf-m').value = 7; document.getElementById('rpt-hf-d').value = 1;
+  document.getElementById('rpt-ht-y').value = th.year; rptFillMonths('ht'); document.getElementById('rpt-ht-m').value = th.month; document.getElementById('rpt-ht-d').value = th.day;
+  const tg = h2g(t), fg = h2g(fH(th.year, 7, 1));
+  document.getElementById('rpt-to').value = tg.y + '-' + String(tg.m).padStart(2,'0') + '-' + String(tg.d).padStart(2,'0');
+  document.getElementById('rpt-from').value = fg.y + '-' + String(fg.m).padStart(2,'0') + '-' + String(fg.d).padStart(2,'0');
+
+  document.getElementById('rpt-mode').value = 'heb';
+  showView('view-admin-report');
+  rptModeChange();
+}
+
+function rptFillMonths(p){
+  const y = +document.getElementById('rpt-' + p + '-y').value;
+  const sel = document.getElementById('rpt-' + p + '-m');
+  const keep = sel.value;
+  sel.innerHTML = hMonths(y).map(m => `<option value="${m}">${rptMonthName(m, y)}</option>`).join('');
+  if(keep && hMonths(y).indexOf(+keep) !== -1) sel.value = keep;
+}
+function rptYearChanged(p){ rptFillMonths(p); rptRun(); }
+function rptCustomType(){
+  const heb = document.getElementById('rpt-custom-type').value === 'heb';
+  document.getElementById('rpt-custom-greg').style.display = heb ? 'none' : 'flex';
+  document.getElementById('rpt-custom-heb').style.display = heb ? 'block' : 'none';
+  rptRun();
+}
+function rptModeChange(){
+  const m = document.getElementById('rpt-mode').value;
+  document.getElementById('rpt-heb-wrap').style.display = m === 'heb' ? 'block' : 'none';
+  document.getElementById('rpt-greg-wrap').style.display = m === 'greg' ? 'block' : 'none';
+  document.getElementById('rpt-adar-wrap').style.display = m === 'adar' ? 'block' : 'none';
+  document.getElementById('rpt-custom-wrap').style.display = m === 'custom' ? 'block' : 'none';
+  rptRun();
+}
+
+// מחזיר {f1, f2, label} או {error} לפי הבחירה הנוכחית
+function rptComputeRange(){
+  const m = document.getElementById('rpt-mode').value;
+  if(m === 'heb'){
+    const y = +document.getElementById('rpt-heb-year').value;
+    return {f1: fH(y,7,1), f2: fH(y+1,7,1) - 1, label: 'שנה עברית ' + hYS(y)};
+  }
+  if(m === 'greg'){
+    const y = +document.getElementById('rpt-greg-year').value;
+    return {f1: fG(y,1,1), f2: fG(y,12,31), label: 'שנה לועזית ' + y};
+  }
+  if(m === 'adar'){
+    // מז' אדר האחרון שכבר עבר ועד היום
+    const t = todayF(), hy = g2h(t).year;
+    const f1 = (rptSevenAdar(hy) <= t) ? rptSevenAdar(hy) : rptSevenAdar(hy - 1);
+    return {f1: f1, f2: t, label: 'מז׳ אדר האחרון (' + rptFmtHeb(f1) + ') ועד היום'};
+  }
+  // טווח מותאם
+  if(document.getElementById('rpt-custom-type').value === 'heb'){
+    const get = p => {
+      const y = +document.getElementById('rpt-' + p + '-y').value, mo = +document.getElementById('rpt-' + p + '-m').value;
+      const d = Math.min(+document.getElementById('rpt-' + p + '-d').value, hMD(mo, y));
+      return fH(y, mo, d);
+    };
+    const f1 = get('hf'), f2 = get('ht');
+    if(f1 > f2) return {error: 'תאריך ההתחלה מאוחר מתאריך הסיום.'};
+    return {f1, f2, label: 'מ-' + rptFmtHeb(f1) + ' עד ' + rptFmtHeb(f2)};
+  }
+  const a = document.getElementById('rpt-from').value, b = document.getElementById('rpt-to').value;
+  if(!a || !b) return {error: 'בחרו תאריך התחלה ותאריך סיום.'};
+  const pa = a.split('-').map(Number), pb = b.split('-').map(Number);
+  const f1 = fG(pa[0], pa[1], pa[2]), f2 = fG(pb[0], pb[1], pb[2]);
+  if(f1 > f2) return {error: 'תאריך ההתחלה מאוחר מתאריך הסיום.'};
+  return {f1, f2, label: 'מ-' + rptFmtGreg(f1) + ' עד ' + rptFmtGreg(f2)};
+}
+
+function rptFullName(g){ return ((g.firstName || '') + ' ' + (g.lastName || '')).trim() || g.name || 'ללא שם'; }
+function rptLocation(g){ return 'חלקה ' + g.block + ' · שורה ' + (g.rowi+1) + ' · טור ' + (g.col+1) + ' · קבר #' + (g.num ?? g.id); }
+
+function rptRun(){
+  const sumEl = document.getElementById('rpt-summary'), warnEl = document.getElementById('rpt-warning'), tbl = document.getElementById('rpt-table');
+  const r = rptComputeRange();
+  const adarBox = document.getElementById('rpt-adar-wrap');
+  if(r.error){
+    rptRows = []; rptRangeLabel = '';
+    sumEl.textContent = r.error; warnEl.textContent = ''; tbl.innerHTML = '';
+    return;
+  }
+  if(document.getElementById('rpt-mode').value === 'adar'){
+    adarBox.textContent = 'הטווח: ' + rptFmtHeb(r.f1) + ' (' + rptFmtGreg(r.f1) + ') עד היום (' + rptFmtGreg(r.f2) + ').';
+  }
+  const occ = graves.filter(g => g.status === 'occupied');
+  const noDate = occ.filter(g => rptDeathF(g) == null).length;
+  rptRows = occ.map(g => ({g, f: rptDeathF(g)}))
+    .filter(x => x.f != null && x.f >= r.f1 && x.f <= r.f2)
+    .sort((a,b) => a.f - b.f || (a.g.num ?? 0) - (b.g.num ?? 0));
+  rptRangeLabel = r.label;
+  sumEl.textContent = 'נמצאו ' + rptRows.length + ' נפטרים · ' + r.label + ' (' + rptFmtGreg(r.f1) + ' – ' + rptFmtGreg(r.f2) + ')';
+  warnEl.textContent = noDate ? '⚠ ' + noDate + ' נפטרים ללא תאריך פטירה במערכת, ולכן אינם נכללים בדוח.' : '';
+  document.getElementById('rpt-export-btn').disabled = document.getElementById('rpt-print-btn').disabled = !rptRows.length;
+  if(!rptRows.length){ tbl.innerHTML = '<tr><td>אין נפטרים בטווח שנבחר.</td></tr>'; return; }
+  tbl.innerHTML = '<thead><tr><th>#</th><th>שם</th><th>שם האב</th><th>תאריך פטירה</th><th>מיקום הקבר</th></tr></thead><tbody>' +
+    rptRows.map((x,i) => `<tr>
+      <td>${i+1}</td>
+      <td>${escapeHtml(rptFullName(x.g))}</td>
+      <td>${escapeHtml(x.g.fatherName || '')}</td>
+      <td>${escapeHtml(rptFmtHeb(x.f))}<br><span style="color:var(--muted);font-size:12.5px;">${rptFmtGreg(x.f)}</span></td>
+      <td>${escapeHtml(rptLocation(x.g))}</td></tr>`).join('') + '</tbody>';
+}
+
+function rptFileStamp(){ return new Date().toISOString().slice(0,10); }
+
+function rptExportCSV(){
+  if(!rptRows.length){ alert('אין נתונים לייצוא בטווח שנבחר.'); return; }
+  const headers = ['#','שם','שם האב','תאריך פטירה (עברי)','תאריך פטירה (לועזי)','חלקה','שורה','טור','מספר קבר'];
+  const lines = [headers, ...rptRows.map((x,i) => [i+1, rptFullName(x.g), x.g.fatherName || '', rptFmtHeb(x.f), rptFmtGreg(x.f), x.g.block, x.g.rowi+1, x.g.col+1, x.g.num ?? x.g.id])]
+    .map(r => r.map(csvEscape).join(','));
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'דוח-נפטרים-' + rptRangeLabel.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '-') + '-' + rptFileStamp() + '.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function rptPrint(){
+  if(!rptRows.length){ alert('אין נתונים להדפסה בטווח שנבחר.'); return; }
+  const w = window.open('', '_blank');
+  if(!w){ alert('הדפדפן חסם את חלון ההדפסה. אפשרו חלונות קופצים לאתר ונסו שוב.'); return; }
+  const rows = rptRows.map((x,i) => `<tr><td>${i+1}</td><td>${escapeHtml(rptFullName(x.g))}</td><td>${escapeHtml(x.g.fatherName || '')}</td><td>${escapeHtml(rptFmtHeb(x.f))}<br>${rptFmtGreg(x.f)}</td><td>${escapeHtml(rptLocation(x.g))}</td></tr>`).join('');
+  w.document.write(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>דוח נפטרים</title>
+    <style>body{font-family:Arial,sans-serif;margin:24px;color:#111}h2{margin:0 0 4px}p{margin:0 0 14px;color:#444}
+    table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:6px 8px;text-align:right;font-size:13px;vertical-align:top}th{background:#eee}tr{page-break-inside:avoid}</style></head>
+    <body><h2>דוח נפטרים - בית העלמין בית אל</h2><p>${escapeHtml(rptRangeLabel)} · ${rptRows.length} נפטרים</p>
+    <table><thead><tr><th>#</th><th>שם</th><th>שם האב</th><th>תאריך פטירה</th><th>מיקום הקבר</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
+  w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
 }
 
 /* ============ איתור קבר בתצלום אוויר (ניהול) ============ */
