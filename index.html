@@ -948,6 +948,7 @@ if('serviceWorker' in navigator){
           <option value="reserved">שמור</option>
           <option value="vacant">פנוי</option>
           <option value="unset">לא הוגדר</option>
+          <option value="nodate">⚠ מלא, ללא תאריך פטירה</option>
         </select>
         <select id="admin-filter-block" onchange="renderAdminList()">
           <option value="">כל החלקות</option>
@@ -2931,7 +2932,7 @@ function rptRun(){
     .sort((a,b) => a.f - b.f || (a.g.num ?? 0) - (b.g.num ?? 0));
   rptRangeLabel = r.label;
   sumEl.textContent = 'נמצאו ' + rptRows.length + ' נפטרים · ' + r.label + ' (' + rptFmtGreg(r.f1) + ' – ' + rptFmtGreg(r.f2) + ')';
-  warnEl.textContent = noDate ? '⚠ ' + noDate + ' נפטרים ללא תאריך פטירה במערכת, ולכן אינם נכללים בדוח.' : '';
+  warnEl.innerHTML = noDate ? '⚠ ' + noDate + ' נפטרים ללא תאריך פטירה במערכת, ולכן אינם נכללים בדוח. <a class="plink" tabindex="0" role="button" onclick="rptShowNoDate()">הצגת הרשימה להשלמת תאריכים ←</a>' : '';
   document.getElementById('rpt-export-btn').disabled = document.getElementById('rpt-print-btn').disabled = !rptRows.length;
   if(!rptRows.length){ tbl.innerHTML = '<tr><td>אין נפטרים בטווח שנבחר.</td></tr>'; return; }
   tbl.innerHTML = '<thead><tr><th>#</th><th>שם</th><th>שם האב</th><th>תאריך פטירה</th><th>מיקום הקבר</th></tr></thead><tbody>' +
@@ -2941,6 +2942,14 @@ function rptRun(){
       <td>${escapeHtml(x.g.fatherName || '')}</td>
       <td>${escapeHtml(rptFmtHeb(x.f))}<br><span style="color:var(--muted);font-size:12.5px;">${rptFmtGreg(x.f)}</span></td>
       <td>${escapeHtml(rptLocation(x.g))}</td></tr>`).join('') + '</tbody>';
+}
+
+// מעבר לרשימת הקברים בניהול, מסוננת לנפטרים ללא תאריך פטירה
+function rptShowNoDate(){
+  document.getElementById('admin-filter-status').value = 'nodate';
+  document.getElementById('admin-filter-block').value = '';
+  document.getElementById('admin-search').value = '';
+  goAdmin();
 }
 
 function rptFileStamp(){ return new Date().toISOString().slice(0,10); }
@@ -3375,13 +3384,17 @@ function renderAdminList(){
   // סטטיסטיקה מהירה - תמיד על סך כל הנתונים, לא מושפעת מהסינון הנוכחי
   const counts = { occupied:0, reserved:0, vacant:0, unset:0 };
   graves.forEach(g => { counts[g.status || 'unset']++; });
+  const noDateCount = graves.filter(g => g.status==='occupied' && rptDeathF(g)==null).length;
   document.getElementById('admin-stats-bar').textContent =
     `סה"כ ${graves.length} קברים · ${counts.occupied} מלאים · ${counts.reserved} שמורים · ${counts.vacant} פנויים` +
-    (counts.unset ? ` · ⚠ ${counts.unset} ללא סטטוס מוגדר` : '');
+    (counts.unset ? ` · ⚠ ${counts.unset} ללא סטטוס מוגדר` : '') +
+    (noDateCount ? ` · ⚠ ${noDateCount} מלאים ללא תאריך פטירה` : '');
 
   const items = graves
     .filter(g => !q || (g.name && g.name.includes(q)))
-    .filter(g => !statusFilter || (statusFilter==='unset' ? !g.status : g.status===statusFilter))
+    .filter(g => !statusFilter || (statusFilter==='unset' ? !g.status
+              : statusFilter==='nodate' ? (g.status==='occupied' && rptDeathF(g)==null)
+              : g.status===statusFilter))
     .filter(g => !blockFilter || g.block===blockFilter)
     .sort((a,b) => (a.block+a.col+a.rowi).localeCompare(b.block+b.col+b.rowi));
   if(!items.length){
@@ -3391,7 +3404,7 @@ function renderAdminList(){
   list.innerHTML = items.map(g => `
     <div class="admin-list-item" onclick="adminEditRecord(${g.id})" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
       <div>
-        <div class="admin-list-name">${escapeHtml(adminGraveLabel(g))}</div>
+        <div class="admin-list-name">${escapeHtml(adminGraveLabel(g))}${(g.status==='occupied' && rptDeathF(g)==null) ? ' <span style="color:#B3261E;font-size:12px;">⚠ ללא תאריך פטירה</span>' : ''}</div>
         <div class="admin-list-loc">חלקה ${g.block} · טור ${g.col+1} · שורה ${g.rowi+1}${g.num?' · קבר '+g.num:''}</div>
       </div>
       <span style="color:var(--muted);font-size:18px;">›</span>
