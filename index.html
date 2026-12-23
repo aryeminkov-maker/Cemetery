@@ -807,6 +807,7 @@ if('serviceWorker' in navigator){
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 4h11l5 5v11H4V4z" stroke="#3A4038" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 10h8M8 14h8M8 18h5" stroke="#3A4038" stroke-width="1.4" stroke-linecap="round"/></svg>
           דף תפילה מלא לעילוי נשמה
         </button>
+        <button type="button" class="btn-ghost" id="d-admin-btn" onclick="adminOpenFromDetail()" style="margin-top:10px;width:100%;justify-content:center;font-size:13px;"></button>
       </div>
       <div class="map-card">
         <div class="map-card-title">מיקום מדויק על המפה</div>
@@ -952,6 +953,7 @@ if('serviceWorker' in navigator){
         </select>
         <button class="btn-ghost" onclick="adminNewRecord()">+ הוספת קבר</button>
         <button class="btn-ghost" onclick="adminExportCSV()">⬇ גיבוי / ייצוא לקובץ (CSV)</button>
+        <button class="btn-ghost" onclick="openAdminLocate()">🛰 איתור קבר בתצלום אוויר</button>
         <button class="btn-ghost" onclick="openPhotoCalib()">📍 כיול מיקומים על תמונה</button>
       </div>
       <div id="admin-list" class="admin-list"></div>
@@ -1069,6 +1071,36 @@ if('serviceWorker' in navigator){
   </div>
 
   <!-- ===================== כיול מיקומים על תמונה ===================== -->
+  <!-- ===================== ADMIN: איתור קבר בתצלום אוויר ===================== -->
+  <div class="view" id="view-admin-locate">
+    <button class="back-link" onclick="goAdmin()">→ חזרה לניהול</button>
+    <div class="section-title">איתור קבר בתצלום אוויר</div>
+    <div class="section-sub">בחרו חלקה ולחצו על סיכה בתמונה. בקבר כפול (מכפלה) הלחיצה הראשונה מציגה את הקבר התחתון (הראשון), ולחיצה נוספת על אותה סיכה מציגה את הקבר העליון.</div>
+    <div class="admin-field" style="max-width:260px;">
+      <label for="loc-block-select">חלקה</label>
+      <select id="loc-block-select" onchange="locSelectBlock(this.value)"></select>
+    </div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:6px;align-items:flex-start;">
+      <div style="flex:2;min-width:280px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+          <button type="button" class="a11y-ctrl-btn" onclick="locZoomBy(0.5)" aria-label="הגדלה">🔍+ הגדלה</button>
+          <button type="button" class="a11y-ctrl-btn" onclick="locZoomBy(-0.5)" aria-label="הקטנה">🔍− הקטנה</button>
+          <button type="button" class="a11y-ctrl-btn" onclick="locZoomBy(-10)" aria-label="איפוס זום">⟲ איפוס זום</button>
+          <span class="section-sub" style="margin:0;" id="loc-zoom-label">100%</span>
+        </div>
+        <div id="loc-photo-scroll" dir="ltr" style="width:100%;overflow:auto;max-height:65vh;border:1px solid var(--stone-line);border-radius:10px;">
+          <div class="photo-map-wrap" id="loc-photo-wrap" style="overflow:visible;transition:width .15s;">
+            <img id="loc-photo-img" class="photo-map-img" alt="תצלום אוויר של החלקה">
+          </div>
+        </div>
+        <div class="section-sub" id="loc-uncalibrated-note" style="margin-top:8px;"></div>
+      </div>
+      <div style="flex:1;min-width:240px;">
+        <div class="detail-card" id="loc-card" style="padding:16px;" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
   <div class="view" id="view-photo-calib">
     <button class="back-link" onclick="goAdmin()">→ חזרה לניהול</button>
     <div class="section-title">כיול מיקומים על תמונה</div>
@@ -2023,6 +2055,7 @@ function openDetail(id){
   if(!g) return;
   id = g.id;
   currentHighlight = id;
+  document.getElementById('d-admin-btn').textContent = (adminIdToken && fullLoaded) ? '✏ עריכה בניהול' : '⚙ ניהול (למורשים בלבד)';
   const photoEl = document.getElementById('d-photo');
   if(g.photo){ photoEl.src = g.photo; photoEl.style.display='block'; }
   else { photoEl.style.display='none'; photoEl.removeAttribute('src'); }
@@ -2347,8 +2380,11 @@ let adminEditingId = null; // null = יצירת רשומה חדשה
 let adminIdToken = null;   // JWT מ-Google, נשלח לשרת לאימות בכל שמירה
 let adminEmail = null;     // רק לתצוגה - האימות האמיתי נעשה בשרת מתוך ה-token
 let googleSignInReady = false;
+let adminReturn = null;      // לאן חוזרים אחרי עריכה: {view:'locate',block,key} / {view:'detail',id}
+let pendingAdminEdit = null; // עריכה שממתינה להתחברות: {id, ret}
 
 function goAdmin(){
+  adminReturn = null; // כניסה רגילה לניהול - לא חוזרים לשום מסך אחר אחרי עריכה
   showView('view-admin');
   if(adminIdToken){
     // כבר מחוברים - טוענים רק את הנתונים המלאים והמאומתים (loadGravesFull, בתוך
@@ -2498,6 +2534,12 @@ async function showAdminDashboard(){
   }
 
   renderAdminList();
+
+  // עריכה שהתבקשה מכרטיס קבר לפני ההתחברות - נפתחת עכשיו ישירות
+  if(pendingAdminEdit){
+    const p = pendingAdminEdit; pendingAdminEdit = null;
+    if(graves.some(x => x.id === p.id)) adminEditFrom(p.id, p.ret);
+  }
 }
 
 function togglePermissionsSection(){
@@ -2688,6 +2730,116 @@ function adminExportCSV(){
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+/* ============ איתור קבר בתצלום אוויר (ניהול) ============ */
+let locBlock = null;   // חלקה נבחרת
+let locKey = null;     // מפתח משבצת נבחרת: "טור_שורה"
+let locIdx = 0;        // איזה קבר במשבצת מוצג (0 = התחתון/הראשון)
+let locZoom = 1;
+
+function locZoomBy(delta){
+  locZoom = delta <= -5 ? 1 : Math.max(1, Math.min(5, Math.round((locZoom + delta) * 10) / 10));
+  document.getElementById('loc-photo-wrap').style.width = (locZoom * 100) + '%';
+  document.getElementById('loc-zoom-label').textContent = Math.round(locZoom * 100) + '%';
+  if(locZoom === 1){ const sc = document.getElementById('loc-photo-scroll'); sc.scrollLeft = 0; sc.scrollTop = 0; }
+}
+
+function openAdminLocate(opts){
+  opts = opts || {};
+  const blocks = Object.keys(BLOCK_PHOTOS);
+  if(!blocks.length){ alert('אין עדיין תמונה מוגדרת לאף חלקה.'); return; }
+  const sel = document.getElementById('loc-block-select');
+  sel.innerHTML = blocks.map(b => `<option value="${b}">חלקה ${b}</option>`).join('');
+  const block = (opts.block && blocks.indexOf(opts.block) !== -1) ? opts.block : (locBlock && blocks.indexOf(locBlock) !== -1 ? locBlock : blocks[0]);
+  locSelectBlock(block, opts.key || null);
+  showView('view-admin-locate');
+}
+
+function locSelectBlock(block, key){
+  locBlock = block;
+  locKey = key || null;
+  locIdx = 0;
+  document.getElementById('loc-block-select').value = block;
+  locZoomBy(-10);
+  document.getElementById('loc-photo-img').src = BLOCK_PHOTOS[block];
+  locRender();
+}
+
+// כל הקברים בחלקה, מקובצים לפי משבצת (קבר כפול = שני קברים באותה משבצת), התחתון (depth 1) ראשון
+function locSpots(){
+  const map = {};
+  graves.filter(g => g.block === locBlock).forEach(g => {
+    const k = g.col + '_' + g.rowi;
+    (map[k] = map[k] || []).push(g);
+  });
+  Object.values(map).forEach(arr => arr.sort((a,b) => ((a.depth||1) - (b.depth||1)) || (a.id - b.id)));
+  return map;
+}
+
+function locLabelOf(g){
+  return g.name || (g.status === 'reserved' ? 'שמור' : (g.status === 'vacant' ? 'פנוי' : 'ללא שם'));
+}
+
+function locPinClick(key){
+  const spot = locSpots()[key] || [];
+  if(locKey === key && spot.length > 1){
+    locIdx = (locIdx + 1) % spot.length; // לחיצה נוספת: עוברים לקבר השני באותה משבצת
+  } else {
+    locKey = key;
+    locIdx = 0; // לחיצה ראשונה: תמיד הקבר התחתון (הראשון)
+  }
+  locRender();
+}
+
+function locRender(){
+  const wrap = document.getElementById('loc-photo-wrap');
+  wrap.querySelectorAll('.calib-pin').forEach(el => el.remove());
+  const spots = locSpots();
+  let uncal = 0;
+  Object.entries(spots).forEach(([k, arr]) => {
+    const g0 = arr.find(x => x.photoX != null && x.photoY != null);
+    if(!g0){ uncal += arr.length; return; }
+    const selected = (k === locKey);
+    const pin = document.createElement('div');
+    pin.className = (selected ? 'photo-map-pin' : 'photo-map-pin-other') + ' calib-pin';
+    pin.style.left = g0.photoX + '%';
+    pin.style.top = g0.photoY + '%';
+    pin.style.pointerEvents = 'auto';
+    pin.style.cursor = 'pointer';
+    pin.setAttribute('role', 'button');
+    pin.tabIndex = 0;
+    pin.title = arr.map(locLabelOf).join(' / ') + ' — שורה ' + (g0.rowi+1) + ' טור ' + (g0.col+1) + (arr.length > 1 ? ' (קבר כפול)' : '');
+    pin.onclick = (e) => { e.stopPropagation(); locPinClick(k); };
+    pin.onkeydown = (e) => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); locPinClick(k); } };
+    wrap.appendChild(pin);
+  });
+  document.getElementById('loc-uncalibrated-note').textContent = uncal
+    ? uncal + ' קברים בחלקה זו עדיין לא מכוילים ולכן לא מופיעים בתמונה (אפשר לכייל דרך "כיול מיקומים על תמונה").'
+    : '';
+
+  const card = document.getElementById('loc-card');
+  const arr = locKey ? spots[locKey] : null;
+  if(!arr || !arr.length){
+    card.innerHTML = '<div class="section-sub" style="margin:0;">לחצו על סיכה בתמונה כדי לראות את פרטי הקבר ולפתוח אותו לעריכה.</div>';
+    return;
+  }
+  const g = arr[Math.min(locIdx, arr.length-1)];
+  const isDouble = arr.length > 1;
+  const depthTxt = isDouble ? ((g.depth||1) === 1 ? 'קבר תחתון (ראשון)' : 'קבר עליון (שני)') : '';
+  const otherTxt = isDouble ? ((arr[(locIdx+1) % arr.length].depth||1) === 1 ? 'התחתון' : 'העליון') : '';
+  card.innerHTML = `
+    ${isDouble ? `<div class="section-sub" style="margin:0 0 6px;color:var(--candle);font-weight:600;">🔁 קבר כפול · ${depthTxt}</div>` : ''}
+    <div class="detail-name" style="font-size:22px;">${escapeHtml(locLabelOf(g))}</div>
+    <div class="detail-row"><span class="label">חלקה</span><span>${escapeHtml(g.block)}</span></div>
+    <div class="detail-row"><span class="label">שורה</span><span>${g.rowi+1}</span></div>
+    <div class="detail-row"><span class="label">טור</span><span>${g.col+1}</span></div>
+    <div class="detail-row"><span class="label">מספר קבר</span><span>${g.num ?? g.id}</span></div>
+    <div class="detail-row"><span class="label">סטטוס</span><span>${escapeHtml(statusHebrew(g.status))}</span></div>
+    ${g.death ? `<div class="detail-row"><span class="label">פטירה</span><span>${escapeHtml(fmtHD(g.death))}</span></div>` : ''}
+    <button type="button" class="btn-ghost" style="margin-top:12px;width:100%;justify-content:center;" onclick="adminEditFrom(${g.id},'locate')">✏ עריכה בניהול</button>
+    <button type="button" class="btn-ghost" style="margin-top:8px;width:100%;justify-content:center;font-size:13px;" onclick="openDetail(${g.id})">🔗 דף הקבר הציבורי</button>
+    ${isDouble ? `<div class="section-sub" style="margin:10px 0 0;">לחצו שוב על הסיכה בתמונה כדי לעבור לקבר ${otherTxt}.</div>` : ''}`;
 }
 
 /* ============ כיול מיקומים על תמונה ============ */
@@ -3121,6 +3273,42 @@ function adminAddDoublePartner(block, col, rowi, existingDepth){
 function adminCancelForm(){
   document.getElementById('admin-form-wrap').style.display = 'none';
   document.getElementById('admin-dashboard').style.display = 'block';
+  if(adminReturn) adminReturnNavigate(false);
+}
+
+// פתיחת עריכה של קבר כשזוכרים מאיזה מסך הגענו (כדי לחזור אליו בסיום)
+function adminEditFrom(id, view){
+  adminReturn = (view === 'locate') ? {view:'locate', block: locBlock, key: locKey} : {view:'detail', id: id};
+  adminEditRecord(id);
+}
+function adminReturnNavigate(deleted){
+  const r = adminReturn; adminReturn = null;
+  if(!r) return;
+  document.getElementById('admin-form-wrap').style.display = 'none';
+  document.getElementById('admin-dashboard').style.display = 'block';
+  renderAdminList();
+  if(r.view === 'locate') openAdminLocate({block:r.block, key:r.key});
+  else if(r.view === 'detail'){ if(deleted) goHome(); else openDetail(r.id); }
+}
+function adminFinishEdit(deleted){
+  document.getElementById('admin-form-wrap').style.display = 'none';
+  document.getElementById('admin-dashboard').style.display = 'block';
+  renderAdminList();
+  if(adminReturn) adminReturnNavigate(deleted);
+}
+
+// כפתור "ניהול" בכרטיס הקבר: פותח ישירות את עריכת הקבר (ואם לא מחוברים - אחרי ההתחברות)
+function adminOpenFromDetail(){
+  const id = currentHighlight;
+  if(id == null) return;
+  if(adminIdToken && fullLoaded){
+    showView('view-admin');
+    document.getElementById('admin-login').style.display = 'none';
+    adminEditFrom(id, 'detail');
+  } else {
+    pendingAdminEdit = {id: id, ret: 'detail'};
+    goAdmin();
+  }
 }
 
 async function apiWrite(action, extra){
@@ -3196,9 +3384,7 @@ async function adminSaveRecord(){
     let reloadFailed = false;
     try{ await loadGravesFull(); } catch(e){ reloadFailed = true; }
     showToastMain(reloadFailed ? 'הרשומה נשמרה, אך רענון הרשימה נכשל. רעננו את הדף.' : 'הרשומה נשמרה בהצלחה.');
-    document.getElementById('admin-form-wrap').style.display = 'none';
-    document.getElementById('admin-dashboard').style.display = 'block';
-    renderAdminList();
+    adminFinishEdit(false);
   } catch(err){
     errEl.textContent = '❌ השמירה נכשלה: ' + String(err.message || err);
     errEl.style.display = 'block';
@@ -3238,9 +3424,7 @@ async function adminDeleteRecord(){
     await apiWrite('delete', { grave: { id: adminEditingId } });
     try{ await loadGravesFull(); } catch(e){}
     showToastMain('הרשומה נמחקה.');
-    document.getElementById('admin-form-wrap').style.display = 'none';
-    document.getElementById('admin-dashboard').style.display = 'block';
-    renderAdminList();
+    adminFinishEdit(true);
   } catch(err){
     errEl.textContent = '❌ המחיקה נכשלה: ' + String(err.message || err);
     errEl.style.display = 'block';
