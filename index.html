@@ -17,6 +17,8 @@
 
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Heebo:wght@300;400;500;600;700&family=Noto+Serif+Hebrew:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap');
+/* פונט פסוקים: Keter YG (Yoram Gnat, GPL + font exception) - מתארח מקומית */
+@font-face{font-family:'Keter YG';src:url('fonts/KeterYG.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap;}
 
 :root{
   --ink:#F4F1E6;
@@ -170,6 +172,7 @@ body.a11y-no-motion, body.a11y-no-motion *{
   background:linear-gradient(180deg, rgba(244,241,230,0.68) 0%, rgba(244,241,230,0.90) 60%, rgba(244,241,230,0.97) 100%);
 }
 .hero > *{position:relative;z-index:2;}
+.hero > .search-wrap{z-index:5;} /* מעל כפתור המפה, כדי שרשימת ההצעות לא תיחתך */
 @media (prefers-reduced-motion:reduce){.hero::before{transition:none;}}
 .hero h1{
   font-family:'Frank Ruhl Libre',serif;
@@ -508,7 +511,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:50px;}
   --mp-font-scale:1;
   display:block; color:var(--mp-ink); line-height:1.5;
 }
-#view-prayer .he-text{font-family:'Noto Serif Hebrew','Frank Ruhl Libre',serif;}
+#view-prayer .he-text{font-family:'Keter YG','Noto Serif Hebrew','Frank Ruhl Libre',serif;}
 #view-prayer .prayer-sheet-app a{color:var(--mp-gold);}
 #view-prayer .brandbar{padding:6px 18px 18px;text-align:center;}
 #view-prayer .brandbar .kicker{font-family:'Rubik',sans-serif;font-size:.78rem;letter-spacing:.06em;color:var(--mp-gold);font-weight:600;text-transform:uppercase;}
@@ -537,13 +540,15 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:50px;}
 #view-prayer .btn-primary{width:100%;background:linear-gradient(180deg,var(--mp-ink) 0%, #443E2C 100%);color:#fff;font-size:1.05rem;box-shadow:var(--mp-shadow);}
 #view-prayer .btn-primary:hover{background:#544C36;}
 
-#view-prayer .toolbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(241,237,224,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--mp-rule);border-radius:10px;}
-#view-prayer .toolbar .grow{flex:1;min-width:0;}
+#view-prayer .toolbar{position:sticky;top:0;z-index:40;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:rgba(241,237,224,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--mp-rule);border-radius:10px;}
+#view-prayer .toolbar .grow{flex:1 1 150px;min-width:120px;}
+#view-prayer .toolbar .font-controls,#view-prayer .toolbar .scroll-controls,#view-prayer .toolbar .tbtn{flex-shrink:0;}
+@media (max-width:640px){#view-prayer .toolbar .grow{flex-basis:100%;}#view-prayer .toolbar{gap:5px;}}
 #view-prayer .toolbar .grow strong{display:block;font-family:'Frank Ruhl Libre',serif;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mp-ink);}
 #view-prayer .tbtn{background:#fff;border:1.5px solid var(--mp-rule);border-radius:8px;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.95rem;cursor:pointer;color:var(--mp-ink);}
 #view-prayer .tbtn.wide{width:auto;padding:0 12px;gap:6px;}
 #view-prayer .tbtn:hover{border-color:var(--mp-gold);}
-#view-prayer .font-controls{display:flex;gap:4px;background:#fff;border:1.5px solid var(--mp-rule);border-radius:8px;overflow:hidden;}
+#view-prayer .font-controls{display:flex;gap:0;background:#fff;border:1.5px solid var(--mp-rule);border-radius:8px;overflow:hidden;}
 #view-prayer .font-controls .tbtn{border:none;border-radius:0;}
 #view-prayer .font-controls .tbtn + .tbtn{border-right:1px solid var(--mp-rule);}
 
@@ -558,7 +563,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:50px;}
 #view-prayer .psalm-block:last-child{margin-bottom:0;}
 #view-prayer .psalm-title{display:flex;align-items:baseline;gap:8px;font-family:'Frank Ruhl Libre',serif;font-weight:600;font-size:calc(1.05em * var(--mp-font-scale));color:var(--mp-gold);margin-bottom:8px;}
 #view-prayer .psalm-title .en{font-family:'Heebo',sans-serif;font-size:.7em;color:var(--mp-ink-soft);font-weight:400;}
-#view-prayer .verses{font-family:'Noto Serif Hebrew',serif;font-size:calc(1.18em * var(--mp-font-scale));line-height:1.9;text-align:justify;text-align-last:right;color:var(--mp-ink);}
+#view-prayer .verses{font-family:'Keter YG','Noto Serif Hebrew',serif;font-size:calc(1.4em * var(--mp-font-scale));line-height:1.9;text-align:justify;text-align-last:right;color:var(--mp-ink);}
 #view-prayer .verses .v{margin-inline-start:2px;}
 #view-prayer .verses .vnum{font-family:'Heebo',sans-serif;font-size:.6em;vertical-align:top;color:var(--mp-gold);font-weight:600;margin-inline-start:2px;margin-inline-end:1px;}
 
@@ -570,7 +575,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:50px;}
 #view-prayer .neshama-strip{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
 #view-prayer .neshama-strip span{width:36px;height:36px;border-radius:50%;background:var(--mp-ink);color:var(--mp-gold-light);display:flex;align-items:center;justify-content:center;font-family:'Frank Ruhl Libre',serif;font-weight:700;}
 
-#view-prayer .static-text{font-family:'Noto Serif Hebrew',serif;font-size:calc(1.15em * var(--mp-font-scale));line-height:1.95;text-align:justify;text-align-last:right;}
+#view-prayer .static-text{font-family:'Keter YG','Noto Serif Hebrew',serif;font-size:calc(1.35em * var(--mp-font-scale));line-height:1.95;text-align:justify;text-align-last:right;}
 #view-prayer .static-text + .static-text{margin-top:14px;}
 #view-prayer .instruction{background:var(--mp-parchment);border-inline-start:4px solid var(--mp-gold);padding:12px 14px;border-radius:8px;font-size:calc(.92em * var(--mp-font-scale));color:var(--mp-ink-soft);margin-bottom:14px;}
 #view-prayer .name-fill{color:var(--mp-gold);font-weight:700;border-bottom:2px dotted var(--mp-gold);padding:0 2px;}
@@ -994,6 +999,16 @@ if('serviceWorker' in navigator){
         <label>שמור/פנוי עבור מי (לא מוצג לציבור)</label>
         <input type="text" id="admin-reservedfor" placeholder="לדוגמה: רחל כהן">
       </div>
+      <div class="admin-field" id="admin-receipt-field" style="display:none;">
+        <label>🧾 קבלת רכישה (פרטי — מוצגת בניהול בלבד)</label>
+        <div id="admin-receipt-current" style="display:none;font-size:14px;margin-bottom:8px;"></div>
+        <input type="file" id="admin-receipt-input" accept="application/pdf,image/*" onchange="adminUploadReceipt(event)">
+        <div id="admin-receipt-status" style="font-size:12px;color:var(--muted);margin-top:6px;"></div>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button type="button" class="btn-ghost" id="admin-receipt-view-btn" onclick="adminViewReceipt()" style="display:none;flex:1;justify-content:center;">👁 צפייה בקבלה</button>
+          <button type="button" class="btn-ghost" id="admin-receipt-remove-btn" onclick="adminRemoveReceipt()" style="display:none;flex:1;justify-content:center;border-color:#E3B7AA;color:#8A3324;">הסרת קבלה</button>
+        </div>
+      </div>
       <div class="admin-field-row">
         <div class="admin-field">
           <label>חלקה</label>
@@ -1307,8 +1322,8 @@ if('serviceWorker' in navigator){
           </select>
           <button class="tbtn" id="autoScrollBtn" title="גלילה אוטומטית" aria-label="הפעלת גלילה אוטומטית">▶️</button>
         </div>
-        <button class="tbtn wide" id="printBtn" title="הדפסה">🖨️ הדפסה</button>
-        <button class="tbtn wide" id="shareBtn" title="שיתוף">🔗 שיתוף</button>
+        <button class="tbtn" id="printBtn" title="הדפסה" aria-label="הדפסה">🖨️</button>
+        <button class="tbtn" id="shareBtn" title="שיתוף" aria-label="שיתוף">🔗</button>
         <button class="tbtn" id="editBtn" title="עריכה">✎</button>
       </div>
 
@@ -1527,7 +1542,9 @@ function mapApiGraveRecord(g){
     photo: g.photo || null,
     photoX: (g.photoX !== '' && g.photoX !== undefined && g.photoX !== null) ? Number(g.photoX) : null,
     photoY: (g.photoY !== '' && g.photoY !== undefined && g.photoY !== null) ? Number(g.photoY) : null,
-    familyLinks: g.familyLinks || null
+    familyLinks: g.familyLinks || null,
+    receiptFile: g.receiptFile || null,
+    receiptName: g.receiptName || null
   };
 }
 
@@ -2693,6 +2710,7 @@ async function toggleAuditLogSection(){
     const ACTION_LABELS = {
       add:'הוספת קבר', update:'עדכון קבר', delete:'מחיקת קבר',
       uploadPhoto:'העלאת תמונה', removePhoto:'הסרת תמונה',
+      uploadReceipt:'העלאת קבלת רכישה', getReceipt:'צפייה בקבלת רכישה', removeReceipt:'הסרת קבלת רכישה',
       addUser:'הוספת/עדכון הרשאה', removeUser:'הסרת הרשאה'
     };
     list.innerHTML = entries.map(e => {
@@ -3424,6 +3442,8 @@ function adminUpdateStatusFields(){
   document.getElementById('admin-lastname-field').style.display = showName ? 'block' : 'none';
   document.getElementById('admin-fathername-field').style.display = showName ? 'block' : 'none';
   document.getElementById('admin-reservedfor-field').style.display = status === 'reserved' ? 'block' : 'none';
+  // קבלת רכישה: רק לקבר קיים (יש מזהה) שאינו "פנוי"
+  document.getElementById('admin-receipt-field').style.display = (adminEditingId && (status === 'reserved' || status === 'occupied')) ? 'block' : 'none';
 }
 
 function adminNewRecord(){
@@ -3494,6 +3514,8 @@ function adminEditRecord(id){
   } else {
     photoField.style.display = 'none';
   }
+
+  adminRenderReceipt_(g);
 
   document.getElementById('admin-form-error').style.display = 'none';
   document.getElementById('admin-dashboard').style.display = 'none';
@@ -3751,6 +3773,92 @@ async function adminRemovePhoto(){
   }
 }
 
+// ==== קבלת רכישה (פרטית, בניהול בלבד) ====
+function adminRenderReceipt_(g){
+  const field = document.getElementById('admin-receipt-field');
+  const cur = document.getElementById('admin-receipt-current');
+  const viewBtn = document.getElementById('admin-receipt-view-btn');
+  const rmBtn = document.getElementById('admin-receipt-remove-btn');
+  document.getElementById('admin-receipt-input').value = '';
+  document.getElementById('admin-receipt-status').textContent = '';
+  const has = !!(g && g.receiptFile);
+  cur.style.display = has ? 'block' : 'none';
+  cur.textContent = has ? '📎 ' + (g.receiptName || 'קבלה שמורה') : '';
+  viewBtn.style.display = has ? 'flex' : 'none';
+  rmBtn.style.display = has ? 'flex' : 'none';
+  adminUpdateStatusFields();
+}
+
+function fileToBase64_(file){
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = () => reject(new Error('קריאת הקובץ נכשלה.'));
+    r.onload = () => resolve(String(r.result).split(',')[1]);
+    r.readAsDataURL(file);
+  });
+}
+
+async function adminUploadReceipt(event){
+  const file = event.target.files && event.target.files[0];
+  if(!file || !adminEditingId) return;
+  const statusEl = document.getElementById('admin-receipt-status');
+  try{
+    let base64, mime = file.type, name = file.name;
+    if(mime === 'application/pdf'){
+      if(file.size > 5 * 1024 * 1024) throw new Error('קובץ ה-PDF גדול מדי (מעל 5MB).');
+      statusEl.textContent = 'מעלה קבלה...';
+      base64 = await fileToBase64_(file);
+    } else if(/^image\//.test(mime)){
+      statusEl.textContent = 'מכווץ ומעלה קבלה...';
+      base64 = await resizeImageToBase64_(file, 2000); // JPEG מכווץ, קריא גם לטקסט קטן
+      mime = 'image/jpeg';
+      name = name.replace(/\.[^.]+$/, '') + '.jpg';
+    } else {
+      throw new Error('אפשר להעלות PDF או תמונה בלבד.');
+    }
+    const res = await apiWrite('uploadReceipt', { id: adminEditingId, fileBase64: base64, mimeType: mime, fileName: name });
+    const g = graves.find(x => x.id === adminEditingId);
+    if(g){ g.receiptFile = res.receiptFile; g.receiptName = res.receiptName; adminRenderReceipt_(g); }
+    document.getElementById('admin-receipt-status').textContent = 'הקבלה נשמרה.';
+    showToastMain('הקבלה נשמרה.');
+  } catch(err){
+    statusEl.textContent = 'שגיאה: ' + String(err.message || err);
+  }
+}
+
+async function adminViewReceipt(){
+  if(!adminEditingId) return;
+  const statusEl = document.getElementById('admin-receipt-status');
+  const win = window.open('', '_blank'); // נפתח מיד בלחיצה כדי שהדפדפן לא יחסום חלון קופץ
+  statusEl.textContent = 'פותח קבלה...';
+  try{
+    const res = await apiWrite('getReceipt', { id: adminEditingId });
+    const bytes = Uint8Array.from(atob(res.fileBase64), c => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: res.mimeType }));
+    if(win) win.location.href = url; else location.href = url;
+    statusEl.textContent = '';
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+  } catch(err){
+    if(win) win.close();
+    statusEl.textContent = 'שגיאה: ' + String(err.message || err);
+  }
+}
+
+async function adminRemoveReceipt(){
+  if(!adminEditingId) return;
+  if(!confirm('להסיר את קבלת הרכישה? (הקובץ יועבר לאשפה ב-Drive)')) return;
+  const statusEl = document.getElementById('admin-receipt-status');
+  try{
+    await apiWrite('removeReceipt', { id: adminEditingId });
+    const g = graves.find(x => x.id === adminEditingId);
+    if(g){ g.receiptFile = null; g.receiptName = null; adminRenderReceipt_(g); }
+    document.getElementById('admin-receipt-status').textContent = 'הקבלה הוסרה.';
+    showToastMain('הקבלה הוסרה.');
+  } catch(err){
+    statusEl.textContent = 'שגיאה: ' + String(err.message || err);
+  }
+}
+
 function showToastMain(msg){
   let el = document.getElementById('main-toast');
   if(!el){
@@ -3995,11 +4103,11 @@ async function fillPsalmBlock(containerId, ref, heLabel, num, startNum){
   try {
     const verses = await getSefariaVerses(ref);
     el.innerHTML = `
-      <div class="psalm-title">תהלים פרק ${heLabel} <span class="en">(${num})</span></div>
+      <div class="psalm-title">תהלים פרק ${heLabel}</div>
       <div class="verses">${versesHtml(verses, startNum)}</div>`;
   } catch(err){
     el.innerHTML = `
-      <div class="psalm-title">תהלים פרק ${heLabel} <span class="en">(${num})</span></div>
+      <div class="psalm-title">תהלים פרק ${heLabel}</div>
       <div class="err-inline">
         <span>לא ניתן לטעון את הפרק כעת (אין חיבור לאינטרנט?)</span>
         <button data-retry="${el.id}" data-ref="${ref}">נסה שוב</button>
